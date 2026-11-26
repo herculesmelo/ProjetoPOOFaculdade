@@ -1,5 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
-using System.Diagnostics.CodeAnalysis;
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace MudEstoquePersistenciaDados.Models
 {
@@ -10,13 +10,11 @@ namespace MudEstoquePersistenciaDados.Models
         [Required, MaxLength(100)]
         public string Nome { get; set; }
         [MaxLength(500)]
-
         public string? Descricao { get; set; }
 
+        [Column("Ativa")]
         public bool Ativo { get; set; } = true;
 
         public ICollection<Produto> Produtos { get; set; } = [];
-
-
     }
 }

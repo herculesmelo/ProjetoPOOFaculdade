@@ -1,0 +1,257 @@
+@page "/produtos"
+@using MudEstoquePersistenciaDados.Models
+@using MudEstoquePersistenciaDados.Services.Interfaces
+@using System.Globalization
+@inject IProdutoService ProdutoService
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+@rendermode InteractiveServer
+
+<PageTitle>Produtos | MudEstoque</PageTitle>
+
+<MudBreadcrumbs Items="_breadcrumbItems" Separator="/" Class="pa-0 mb-3" />
+
+<div class="d-flex flex-column flex-sm-row justify-space-between align-start align-sm-center gap-3 mb-4">
+    <div>
+        <div class="d-flex align-center gap-2">
+            <MudText Typo="Typo.h5" Class="fw-bold">Produtos</MudText>
+            <MudChip T="string" Size="Size.Small" Color="Color.Primary" Variant="Variant.Outlined" Class="font-monospace">
+                @_produtosFiltrados.Count() @(_produtosFiltrados.Count() == 1 ? "item" : "itens")
+            </MudChip>
+        </div>
+        <MudText Typo="Typo.body2" Color="Color.Secondary">
+            Controle e gerencie o catálogo de itens comercializados e armazenados em estoque.
+        </MudText>
+    </div>
+    <MudButton Variant="Variant.Filled"
+               Color="Color.Primary"
+               StartIcon="@Icons.Material.Filled.Add"
+               OnClick="NovoAsync"
+               Size="Size.Small"
+               Class="px-3 py-1">
+        Novo produto
+    </MudButton>
+</div>
+
+<MudPaper Elevation="0" Outlined="true" Class="pa-3 mb-4">
+    <div class="d-flex flex-column flex-sm-row justify-space-between align-stretch align-sm-center gap-2 mb-3">
+        <MudTextField @bind-Value="_busca"
+                      Placeholder="Buscar por nome, código de barras, categoria ou fornecedor..."
+                      Adornment="Adornment.Start"
+                      AdornmentIcon="@Icons.Material.Filled.Search"
+                      IconSize="Size.Small"
+                      Variant="Variant.Outlined"
+                      Margin="Margin.Dense"
+                      Clearable="true"
+                      Immediate="true"
+                      Class="flex-grow-1"
+                      Style="max-width: 500px;" />
+
+        <MudButton Variant="Variant.Outlined"
+                   Color="Color.Default"
+                   StartIcon="@Icons.Material.Filled.Refresh"
+                   OnClick="CarregarAsync"
+                   Disabled="_carregando"
+                   Size="Size.Small">
+            Atualizar
+        </MudButton>
+    </div>
+
+    <MudDataGrid T="Produto"
+                 Items="_produtosFiltrados"
+                 Loading="_carregando"
+                 Hover="true"
+                 Dense="true"
+                 Striped="true">
+        <Columns>
+            <PropertyColumn Property="p => p.Nome" Title="Produto" Sortable="true" HeaderClass="fw-bold" />
+            <TemplateColumn Title="Categoria" Sortable="false" HeaderClass="fw-bold">
+                <CellTemplate>
+                    <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" Class="px-1">
+                        @(context.Item.Categoria?.Nome ?? "Sem categoria")
+                    </MudChip>
+                </CellTemplate>
+            </TemplateColumn>
+            <TemplateColumn Title="Fornecedor" Sortable="false">
+                <CellTemplate>
+                    <MudText Typo="Typo.body2">
+                        @(context.Item.Fornecedor?.RazaoSocial ?? "Não informado")
+                    </MudText>
+                </CellTemplate>
+            </TemplateColumn>
+            <PropertyColumn Property="p => p.PrecoUnitario" Title="Preço Unit." Sortable="true" HeaderStyle="width: 140px;">
+                <CellTemplate>
+                    <MudText Typo="Typo.body2" Class="fw-semibold">
+                        @context.Item.PrecoUnitario.ToString("C2", _culturaPtBr)
+                    </MudText>
+                </CellTemplate>
+            </PropertyColumn>
+            <PropertyColumn Property="p => p.CodigoBarras" Title="Cód. Barras" Sortable="false" HeaderStyle="width: 150px;">
+                <CellTemplate>
+                    <MudText Typo="Typo.caption" Class="font-monospace text-muted">
+                        @(string.IsNullOrWhiteSpace(context.Item.CodigoBarras) ? "—" : context.Item.CodigoBarras)
+                    </MudText>
+                </CellTemplate>
+            </PropertyColumn>
+            <TemplateColumn Title="Situação" Sortable="true" HeaderClass="fw-bold" HeaderStyle="width: 110px;">
+                <CellTemplate>
+                    @if (context.Item.Ativo)
+                    {
+                        <MudChip T="string" Color="Color.Success" Size="Size.Small" Variant="Variant.Filled">Ativo</MudChip>
+                    }
+                    else
+                    {
+                        <MudChip T="string" Color="Color.Default" Size="Size.Small" Variant="Variant.Outlined">Inativo</MudChip>
+                    }
+                </CellTemplate>
+            </TemplateColumn>
+            <TemplateColumn Title="Ações" Sortable="false" HeaderStyle="width: 100px;" CellClass="d-flex justify-end gap-1">
+                <CellTemplate>
+                    <MudTooltip Text="Editar produto">
+                        <MudIconButton Icon="@Icons.Material.Filled.Edit"
+                                       Size="Size.Small"
+                                       Color="Color.Default"
+                                       OnClick="() => EditarAsync(context.Item)" />
+                    </MudTooltip>
+                    <MudTooltip Text="Excluir produto">
+                        <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                       Size="Size.Small"
+                                       Color="Color.Error"
+                                       OnClick="() => ExcluirAsync(context.Item)" />
+                    </MudTooltip>
+                </CellTemplate>
+            </TemplateColumn>
+        </Columns>
+
+        <NoRecordsContent>
+            <div class="d-flex flex-column align-center justify-center py-8">
+                <MudIcon Icon="@Icons.Material.Outlined.Inventory2" Size="Size.Large" Color="Color.Secondary" Class="mb-2" />
+                <MudText Typo="Typo.subtitle1" Color="Color.Secondary" Class="fw-semibold">
+                    @(string.IsNullOrWhiteSpace(_busca) ? "Nenhum produto cadastrado" : "Nenhum resultado para a busca")
+                </MudText>
+                <MudText Typo="Typo.body2" Color="Color.Secondary">
+                    @(string.IsNullOrWhiteSpace(_busca) ? "Clique em 'Novo produto' para adicionar o primeiro item." : "Tente buscar com outros termos.")
+                </MudText>
+            </div>
+        </NoRecordsContent>
+
+        <PagerContent>
+            <MudDataGridPager T="Produto"
+                              RowsPerPageString="Linhas por página:"
+                              InfoFormat="{first_item}-{last_item} de {all_items}" />
+        </PagerContent>
+    </MudDataGrid>
+</MudPaper>
+
+@code {
+    private List<Produto> _produtos = [];
+    private string? _busca;
+    private bool _carregando;
+    private readonly CultureInfo _culturaPtBr = new("pt-BR");
+
+    private readonly List<BreadcrumbItem> _breadcrumbItems =
+    [
+        new("Início", href: "/"),
+        new("Cadastros", href: null, disabled: true),
+        new("Produtos", href: "/produtos", disabled: false)
+    ];
+
+    private IEnumerable<Produto> _produtosFiltrados =>
+        string.IsNullOrWhiteSpace(_busca)
+            ? _produtos
+            : _produtos.Where(p =>
+                p.Nome.Contains(_busca, StringComparison.OrdinalIgnoreCase) ||
+                (p.CodigoBarras is not null && p.CodigoBarras.Contains(_busca, StringComparison.OrdinalIgnoreCase)) ||
+                (p.Categoria is not null && p.Categoria.Nome.Contains(_busca, StringComparison.OrdinalIgnoreCase)) ||
+                (p.Fornecedor is not null && p.Fornecedor.RazaoSocial.Contains(_busca, StringComparison.OrdinalIgnoreCase)));
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CarregarAsync();
+    }
+
+    private async Task CarregarAsync()
+    {
+        _carregando = true;
+        try
+        {
+            IEnumerable<Produto> produtos = await ProdutoService.ListarTodosAsync();
+            _produtos = produtos.ToList();
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Erro ao carregar os produtos: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _carregando = false;
+        }
+    }
+
+    private async Task NovoAsync()
+    {
+        await AbrirDialogoAsync(0, "Novo produto");
+    }
+
+    private async Task EditarAsync(Produto produto)
+    {
+        await AbrirDialogoAsync(produto.Id, "Editar produto");
+    }
+
+    private async Task AbrirDialogoAsync(int id, string titulo)
+    {
+        DialogParameters<ProdutoDialog> parametros = new()
+        {
+            { d => d.Id, id }
+        };
+
+        DialogOptions opcoes = new()
+        {
+            MaxWidth = MaxWidth.Medium,
+            FullWidth = true,
+            CloseButton = true
+        };
+
+        IDialogReference dialogo = await DialogService.ShowAsync<ProdutoDialog>(titulo, parametros, opcoes);
+        DialogResult? resultado = await dialogo.Result;
+
+        if (resultado is not null && !resultado.Canceled)
+        {
+            await CarregarAsync();
+        }
+    }
+
+    private async Task ExcluirAsync(Produto produto)
+    {
+        bool? confirmou = await DialogService.ShowMessageBoxAsync(
+            "Excluir produto",
+            $"Deseja realmente excluir o produto \"{produto.Nome}\"?",
+            yesText: "Excluir",
+            cancelText: "Cancelar");
+
+        if (confirmou != true) return;
+
+        try
+        {
+            bool excluiu = await ProdutoService.ExcluirAsync(produto.Id);
+            if (excluiu)
+            {
+                Snackbar.Add("Produto excluído com sucesso.", Severity.Success);
+            }
+            else
+            {
+                Snackbar.Add("Este produto não foi encontrado no banco.", Severity.Warning);
+            }
+
+            await CarregarAsync();
+        }
+        catch (InvalidOperationException ex)
+        {
+            Snackbar.Add(ex.Message, Severity.Warning);
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Erro inesperado: {ex.Message}", Severity.Error);
+        }
+    }
+}

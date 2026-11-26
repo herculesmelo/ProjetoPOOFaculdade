@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace MudEstoquePersistenciaDados.Models
 {
@@ -6,7 +7,7 @@ namespace MudEstoquePersistenciaDados.Models
     {
         [Key]
         public int Id { get; set; }
-        [Required, MaxLength(200)]
+        [Required, MaxLength(200), Column("RazãoSocial")]
         public string RazaoSocial { get; set; }
         [Required, MaxLength(18)]
         public string CNPJ { get; set; }

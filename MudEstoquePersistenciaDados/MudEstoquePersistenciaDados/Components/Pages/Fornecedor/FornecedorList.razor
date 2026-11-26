@@ -1,0 +1,235 @@
+@page "/fornecedores"
+@using MudEstoquePersistenciaDados.Models
+@using MudEstoquePersistenciaDados.Services.Interfaces
+@inject IFornecedorService FornecedorService
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+@rendermode InteractiveServer
+
+<PageTitle>Fornecedores | MudEstoque</PageTitle>
+
+<MudBreadcrumbs Items="_breadcrumbItems" Separator="/" Class="pa-0 mb-3" />
+
+<div class="d-flex flex-column flex-sm-row justify-space-between align-start align-sm-center gap-3 mb-4">
+    <div>
+        <div class="d-flex align-center gap-2">
+            <MudText Typo="Typo.h5" Class="fw-bold">Fornecedores</MudText>
+            <MudChip T="string" Size="Size.Small" Color="Color.Primary" Variant="Variant.Outlined" Class="font-monospace">
+                @_fornecedoresFiltrados.Count() @(_fornecedoresFiltrados.Count() == 1 ? "registro" : "registros")
+            </MudChip>
+        </div>
+        <MudText Typo="Typo.body2" Color="Color.Secondary">
+            Gerencie os parceiros e empresas fornecedoras cadastradas para o seu catálogo.
+        </MudText>
+    </div>
+    <MudButton Variant="Variant.Filled"
+               Color="Color.Primary"
+               StartIcon="@Icons.Material.Filled.Add"
+               OnClick="NovoAsync"
+               Size="Size.Small"
+               Class="px-3 py-1">
+        Novo fornecedor
+    </MudButton>
+</div>
+
+<MudPaper Elevation="0" Outlined="true" Class="pa-3 mb-4">
+    <div class="d-flex flex-column flex-sm-row justify-space-between align-stretch align-sm-center gap-2 mb-3">
+        <MudTextField @bind-Value="_busca"
+                      Placeholder="Buscar por razão social, CNPJ ou e-mail..."
+                      Adornment="Adornment.Start"
+                      AdornmentIcon="@Icons.Material.Filled.Search"
+                      IconSize="Size.Small"
+                      Variant="Variant.Outlined"
+                      Margin="Margin.Dense"
+                      Clearable="true"
+                      Immediate="true"
+                      Class="flex-grow-1"
+                      Style="max-width: 450px;" />
+
+        <MudButton Variant="Variant.Outlined"
+                   Color="Color.Default"
+                   StartIcon="@Icons.Material.Filled.Refresh"
+                   OnClick="CarregarAsync"
+                   Disabled="_carregando"
+                   Size="Size.Small">
+            Atualizar
+        </MudButton>
+    </div>
+
+    <MudDataGrid T="Fornecedor"
+                 Items="_fornecedoresFiltrados"
+                 Loading="_carregando"
+                 Hover="true"
+                 Dense="true"
+                 Striped="true">
+        <Columns>
+            <PropertyColumn Property="f => f.RazaoSocial" Title="Razão Social" Sortable="true" HeaderClass="fw-bold" />
+            <PropertyColumn Property="f => f.CNPJ" Title="CNPJ" Sortable="true" HeaderClass="fw-bold" HeaderStyle="width: 170px;" />
+            <PropertyColumn Property="f => f.Email" Title="E-mail" Sortable="false">
+                <CellTemplate>
+                    <MudText Typo="Typo.body2">
+                        @(string.IsNullOrWhiteSpace(context.Item.Email) ? "—" : context.Item.Email)
+                    </MudText>
+                </CellTemplate>
+            </PropertyColumn>
+            <PropertyColumn Property="f => f.Telefone" Title="Telefone" Sortable="false" HeaderStyle="width: 140px;" />
+            <TemplateColumn Title="Situação" Sortable="true" HeaderClass="fw-bold" HeaderStyle="width: 120px;">
+                <CellTemplate>
+                    @if (context.Item.Ativo)
+                    {
+                        <MudChip T="string" Color="Color.Success" Size="Size.Small" Variant="Variant.Filled">Ativo</MudChip>
+                    }
+                    else
+                    {
+                        <MudChip T="string" Color="Color.Default" Size="Size.Small" Variant="Variant.Outlined">Inativo</MudChip>
+                    }
+                </CellTemplate>
+            </TemplateColumn>
+            <TemplateColumn Title="Ações" Sortable="false" HeaderStyle="width: 100px;" CellClass="d-flex justify-end gap-1">
+                <CellTemplate>
+                    <MudTooltip Text="Editar fornecedor">
+                        <MudIconButton Icon="@Icons.Material.Filled.Edit"
+                                       Size="Size.Small"
+                                       Color="Color.Default"
+                                       OnClick="() => EditarAsync(context.Item)" />
+                    </MudTooltip>
+                    <MudTooltip Text="Excluir fornecedor">
+                        <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                       Size="Size.Small"
+                                       Color="Color.Error"
+                                       OnClick="() => ExcluirAsync(context.Item)" />
+                    </MudTooltip>
+                </CellTemplate>
+            </TemplateColumn>
+        </Columns>
+
+        <NoRecordsContent>
+            <div class="d-flex flex-column align-center justify-center py-8">
+                <MudIcon Icon="@Icons.Material.Outlined.LocalShipping" Size="Size.Large" Color="Color.Secondary" Class="mb-2" />
+                <MudText Typo="Typo.subtitle1" Color="Color.Secondary" Class="fw-semibold">
+                    @(string.IsNullOrWhiteSpace(_busca) ? "Nenhum fornecedor cadastrado" : "Nenhum resultado para a busca")
+                </MudText>
+                <MudText Typo="Typo.body2" Color="Color.Secondary">
+                    @(string.IsNullOrWhiteSpace(_busca) ? "Clique em 'Novo fornecedor' para cadastrar sua rede de parceiros." : "Tente buscar com outros termos.")
+                </MudText>
+            </div>
+        </NoRecordsContent>
+
+        <PagerContent>
+            <MudDataGridPager T="Fornecedor"
+                              RowsPerPageString="Linhas por página:"
+                              InfoFormat="{first_item}-{last_item} de {all_items}" />
+        </PagerContent>
+    </MudDataGrid>
+</MudPaper>
+
+@code {
+    private List<Fornecedor> _fornecedores = [];
+    private string? _busca;
+    private bool _carregando;
+
+    private readonly List<BreadcrumbItem> _breadcrumbItems =
+    [
+        new("Início", href: "/"),
+        new("Cadastros", href: null, disabled: true),
+        new("Fornecedores", href: "/fornecedores", disabled: false)
+    ];
+
+    private IEnumerable<Fornecedor> _fornecedoresFiltrados =>
+        string.IsNullOrWhiteSpace(_busca)
+            ? _fornecedores
+            : _fornecedores.Where(f =>
+                f.RazaoSocial.Contains(_busca, StringComparison.OrdinalIgnoreCase) ||
+                f.CNPJ.Contains(_busca, StringComparison.OrdinalIgnoreCase) ||
+                (f.Email is not null && f.Email.Contains(_busca, StringComparison.OrdinalIgnoreCase)));
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CarregarAsync();
+    }
+
+    private async Task CarregarAsync()
+    {
+        _carregando = true;
+        try
+        {
+            IEnumerable<Fornecedor> fornecedores = await FornecedorService.ListarTodosAsync();
+            _fornecedores = fornecedores.ToList();
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Erro ao carregar os fornecedores: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _carregando = false;
+        }
+    }
+
+    private async Task NovoAsync()
+    {
+        await AbrirDialogoAsync(0, "Novo fornecedor");
+    }
+
+    private async Task EditarAsync(Fornecedor fornecedor)
+    {
+        await AbrirDialogoAsync(fornecedor.Id, "Editar fornecedor");
+    }
+
+    private async Task AbrirDialogoAsync(int id, string titulo)
+    {
+        DialogParameters<FornecedorDialog> parametros = new()
+        {
+            { d => d.Id, id }
+        };
+
+        DialogOptions opcoes = new()
+        {
+            MaxWidth = MaxWidth.Small,
+            FullWidth = true,
+            CloseButton = true
+        };
+
+        IDialogReference dialogo = await DialogService.ShowAsync<FornecedorDialog>(titulo, parametros, opcoes);
+        DialogResult? resultado = await dialogo.Result;
+
+        if (resultado is not null && !resultado.Canceled)
+        {
+            await CarregarAsync();
+        }
+    }
+
+    private async Task ExcluirAsync(Fornecedor fornecedor)
+    {
+        bool? confirmou = await DialogService.ShowMessageBoxAsync(
+            "Excluir fornecedor",
+            $"Deseja realmente excluir o fornecedor \"{fornecedor.RazaoSocial}\"?",
+            yesText: "Excluir",
+            cancelText: "Cancelar");
+
+        if (confirmou != true) return;
+
+        try
+        {
+            bool excluiu = await FornecedorService.ExcluirAsync(fornecedor.Id);
+            if (excluiu)
+            {
+                Snackbar.Add("Fornecedor excluído com sucesso.", Severity.Success);
+            }
+            else
+            {
+                Snackbar.Add("Este fornecedor não foi encontrado no banco.", Severity.Warning);
+            }
+
+            await CarregarAsync();
+        }
+        catch (InvalidOperationException ex)
+        {
+            Snackbar.Add(ex.Message, Severity.Warning);
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Erro inesperado: {ex.Message}", Severity.Error);
+        }
+    }
+}

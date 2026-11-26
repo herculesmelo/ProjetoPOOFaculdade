@@ -1,10 +1,39 @@
-﻿
-<MudNavMenu>
-    <MudNavLink Href="" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.Home">Home</MudNavLink>
-    <MudNavLink Href="counter" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.Add">Counter</MudNavLink>
-    
-    <MudNavLink Href="weather" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.List">Weather</MudNavLink>
+<MudNavMenu Rounded="true" Margin="Margin.Dense" Color="Color.Primary" Class="pa-2">
+    <div class="px-3 py-2 mb-2 d-flex align-center gap-2">
+        <MudAvatar Color="Color.Primary" Size="Size.Small" Variant="Variant.Filled">
+            <MudIcon Icon="@Icons.Material.Filled.Store" Size="Size.Small" />
+        </MudAvatar>
+        <div>
+            <MudText Typo="Typo.body2" Class="fw-bold">Gestão de Estoque</MudText>
+            <MudText Typo="Typo.caption" Color="Color.Secondary">Ambiente BCC5M</MudText>
+        </div>
+    </div>
 
+    <MudDivider Class="my-2" />
+
+    <MudText Typo="Typo.overline" Class="px-3 text-muted fw-bold">Visão Geral</MudText>
+    <MudNavLink Href="" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.Dashboard">
+        Dashboard
+    </MudNavLink>
+
+    <MudText Typo="Typo.overline" Class="px-3 pt-3 text-muted fw-bold">Cadastros Base</MudText>
+    <MudNavLink Href="categorias" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.Category">
+        Categorias
+    </MudNavLink>
+    <MudNavLink Href="produtos" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.Inventory2">
+        Produtos
+    </MudNavLink>
+    <MudNavLink Href="fornecedores" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.LocalShipping">
+        Fornecedores
+    </MudNavLink>
+
+    <MudDivider Class="my-3" />
+
+    <MudText Typo="Typo.overline" Class="px-3 text-muted fw-bold">Ferramentas de Teste</MudText>
+    <MudNavLink Href="counter" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.AddCircleOutline">
+        Contador
+    </MudNavLink>
+    <MudNavLink Href="weather" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.CloudQueue">
+        Clima (Exemplo)
+    </MudNavLink>
 </MudNavMenu>
-
-

@@ -1,59 +1,253 @@
-﻿@page "/"
+@page "/"
+@using MudEstoquePersistenciaDados.Models
+@using MudEstoquePersistenciaDados.Services.Interfaces
+@using System.Globalization
+@inject IProdutoService ProdutoService
+@inject ICategoriaService CategoriaService
+@inject IFornecedorService FornecedorService
+@inject NavigationManager Navigation
+@rendermode InteractiveServer
 
-<PageTitle>Home</PageTitle>
+<PageTitle>Dashboard | MudEstoque</PageTitle>
 
-<MudText Typo="Typo.h3" GutterBottom="true">Hello, world!</MudText>
-<MudText Class="mb-8">Welcome to your new app, powered by MudBlazor and the .NET 10 Template!</MudText>
+<div class="d-flex flex-column flex-md-row justify-space-between align-start align-md-center gap-2 mb-6">
+    <div>
+        <MudText Typo="Typo.h5" Class="fw-bold">Painel de Controle</MudText>
+        <MudText Typo="Typo.body2" Color="Color.Secondary">
+            Visão consolidada do catálogo, métricas de estoque e acesso rápido às operações.
+        </MudText>
+    </div>
+    <div class="d-flex gap-2">
+        <MudButton Variant="Variant.Outlined"
+                   Color="Color.Default"
+                   StartIcon="@Icons.Material.Filled.Refresh"
+                   OnClick="CarregarDadosAsync"
+                   Disabled="_carregando"
+                   Size="Size.Small">
+            Atualizar Painel
+        </MudButton>
+        <MudButton Variant="Variant.Filled"
+                   Color="Color.Primary"
+                   StartIcon="@Icons.Material.Filled.Add"
+                   OnClick="@(() => Navigation.NavigateTo("/produtos"))"
+                   Size="Size.Small">
+            Ir para Produtos
+        </MudButton>
+    </div>
+</div>
 
-<MudAlert Severity="Severity.Normal" ContentAlignment="HorizontalAlignment.Start">
-    You can find documentation and examples on our website here:
-    <MudLink Href="https://mudblazor.com" Target="_blank" Typo="Typo.body2" Color="Color.Primary">
-        <b>www.mudblazor.com</b>
-    </MudLink>
-</MudAlert>
+@if (_carregando)
+{
+    <MudProgressLinear Color="Color.Primary" Indeterminate="true" Class="mb-6" />
+}
 
-<br />
-<MudText Typo="Typo.h5" GutterBottom="true">Interactivity in this Template</MudText>
-<br />
-<MudText Typo="Typo.body2">
-    When you opt for the "Global" Interactivity Location, <br />
-    the render modes are defined in App.razor and consequently apply to all child components.<br />
-    In this case, providers are globally set in the MainLayout.<br />
-    <br />
-    On the other hand, if you choose the "Per page/component" Interactivity Location,<br />
-    it is necessary to include the <br />
-    <br />
-    &lt;MudPopoverProvider /&gt; <br />
-    &lt;MudDialogProvider /&gt; <br />
-    &lt;MudSnackbarProvider /&gt; <br />
-    <br />
-    components on every interactive page.<br />
-    <br />
-    If a render mode is not specified for a page, it defaults to Server-Side Rendering (SSR),<br />
-    similar to this page. While MudBlazor allows pages to be rendered in SSR,<br />
-    please note that interactive features, such as buttons and dropdown menus, will not be functional.
-</MudText>
+<!-- KPI Cards -->
+<MudGrid Class="mb-6">
+    <MudItem xs="12" sm="6" md="3">
+        <MudPaper Elevation="0" Outlined="true" Class="pa-4 h-100 d-flex flex-column justify-space-between">
+            <div class="d-flex justify-space-between align-center mb-2">
+                <MudText Typo="Typo.caption" Class="fw-semibold text-muted text-uppercase">Total de Produtos</MudText>
+                <MudAvatar Color="Color.Primary" Size="Size.Small" Variant="Variant.Filled">
+                    <MudIcon Icon="@Icons.Material.Filled.Inventory2" Size="Size.Small" />
+                </MudAvatar>
+            </div>
+            <div>
+                <MudText Typo="Typo.h4" Class="fw-bold">@_totalProdutos</MudText>
+                <MudText Typo="Typo.caption" Color="Color.Secondary">
+                    Valor total de catálogo: <b>@_valorTotalCatalogo.ToString("C2", _culturaPtBr)</b>
+                </MudText>
+            </div>
+        </MudPaper>
+    </MudItem>
 
-<br />
-<MudText Typo="Typo.h5" GutterBottom="true">What's New in Blazor with the Release of .NET 10</MudText>
-<br />
+    <MudItem xs="12" sm="6" md="3">
+        <MudPaper Elevation="0" Outlined="true" Class="pa-4 h-100 d-flex flex-column justify-space-between">
+            <div class="d-flex justify-space-between align-center mb-2">
+                <MudText Typo="Typo.caption" Class="fw-semibold text-muted text-uppercase">Categorias</MudText>
+                <MudAvatar Color="Color.Secondary" Size="Size.Small" Variant="Variant.Filled">
+                    <MudIcon Icon="@Icons.Material.Filled.Category" Size="Size.Small" />
+                </MudAvatar>
+            </div>
+            <div>
+                <MudText Typo="Typo.h4" Class="fw-bold">@_totalCategorias</MudText>
+                <MudText Typo="Typo.caption" Color="Color.Success">
+                    <b>@_totalCategoriasAtivas ativas</b> para novos itens
+                </MudText>
+            </div>
+        </MudPaper>
+    </MudItem>
 
-<MudText Typo="Typo.h6" GutterBottom="true">Prerendering</MudText>
-<MudText Typo="Typo.body2" GutterBottom="true">
-    If you're exploring the features of .NET 10 Blazor,<br /> you might be pleasantly surprised to learn that each page is prerendered on the server,<br /> regardless of the selected render mode.<br /><br />
-    This means that you'll need to inject all necessary services on the server,<br /> even when opting for the wasm (WebAssembly) render mode.<br /><br />
-    This prerendering functionality is crucial to ensuring that WebAssembly mode feels fast and responsive,<br /> especially when it comes to initial page load times.<br /><br />
-    For more information on how to detect prerendering and leverage the RenderContext, you can refer to the following link:
-    <MudLink Href="https://github.com/dotnet/aspnetcore/issues/51468#issuecomment-1783568121" Target="_blank" Typo="Typo.body2" Color="Color.Primary">
-        More details
-    </MudLink>
-</MudText>
+    <MudItem xs="12" sm="6" md="3">
+        <MudPaper Elevation="0" Outlined="true" Class="pa-4 h-100 d-flex flex-column justify-space-between">
+            <div class="d-flex justify-space-between align-center mb-2">
+                <MudText Typo="Typo.caption" Class="fw-semibold text-muted text-uppercase">Fornecedores</MudText>
+                <MudAvatar Color="Color.Info" Size="Size.Small" Variant="Variant.Filled">
+                    <MudIcon Icon="@Icons.Material.Filled.LocalShipping" Size="Size.Small" />
+                </MudAvatar>
+            </div>
+            <div>
+                <MudText Typo="Typo.h4" Class="fw-bold">@_totalFornecedores</MudText>
+                <MudText Typo="Typo.caption" Color="Color.Secondary">
+                    Parceiros de suprimento cadastrados
+                </MudText>
+            </div>
+        </MudPaper>
+    </MudItem>
 
-<br />
-<MudText Typo="Typo.h6" GutterBottom="true">InteractiveAuto</MudText>
-<MudText Typo="Typo.body2">
-    A discussion on how to achieve this can be found here:
-    <MudLink Href="https://github.com/dotnet/aspnetcore/issues/51468#issue-1950424116" Target="_blank" Typo="Typo.body2" Color="Color.Primary">
-        More details
-    </MudLink>
-</MudText>
+    <MudItem xs="12" sm="6" md="3">
+        <MudPaper Elevation="0" Outlined="true" Class="pa-4 h-100 d-flex flex-column justify-space-between">
+            <div class="d-flex justify-space-between align-center mb-2">
+                <MudText Typo="Typo.caption" Class="fw-semibold text-muted text-uppercase">Saúde do Catálogo</MudText>
+                <MudAvatar Color="Color.Success" Size="Size.Small" Variant="Variant.Filled">
+                    <MudIcon Icon="@Icons.Material.Filled.CheckCircleOutline" Size="Size.Small" />
+                </MudAvatar>
+            </div>
+            <div>
+                <MudText Typo="Typo.h4" Class="fw-bold">@(_percentualAtivos)%</MudText>
+                <MudText Typo="Typo.caption" Color="Color.Secondary">
+                    Produtos ativos disponíveis para venda
+                </MudText>
+            </div>
+        </MudPaper>
+    </MudItem>
+</MudGrid>
+
+<!-- Quick Navigation & Modules -->
+<MudText Typo="Typo.h6" Class="fw-bold mb-3">Módulos do Sistema</MudText>
+<MudGrid Class="mb-6">
+    <MudItem xs="12" md="4">
+        <MudCard Elevation="0" Outlined="true" Class="h-100 hover-elevation">
+            <MudCardHeader>
+                <CardHeaderAvatar>
+                    <MudAvatar Color="Color.Primary" Variant="Variant.Outlined">
+                        <MudIcon Icon="@Icons.Material.Filled.Category" />
+                    </MudAvatar>
+                </CardHeaderAvatar>
+                <CardHeaderContent>
+                    <MudText Typo="Typo.subtitle1" Class="fw-bold">Gestão de Categorias</MudText>
+                    <MudText Typo="Typo.caption" Color="Color.Secondary">@_totalCategorias grupos cadastrados</MudText>
+                </CardHeaderContent>
+            </MudCardHeader>
+            <MudCardContent>
+                <MudText Typo="Typo.body2" Color="Color.Secondary">
+                    Classifique produtos em famílias e grupos organizados para facilitar relatórios e inventários.
+                </MudText>
+            </MudCardContent>
+            <MudCardActions>
+                <MudButton Variant="Variant.Text" Color="Color.Primary" EndIcon="@Icons.Material.Filled.ArrowForward" Href="/categorias">
+                    Acessar Categorias
+                </MudButton>
+            </MudCardActions>
+        </MudCard>
+    </MudItem>
+
+    <MudItem xs="12" md="4">
+        <MudCard Elevation="0" Outlined="true" Class="h-100 hover-elevation">
+            <MudCardHeader>
+                <CardHeaderAvatar>
+                    <MudAvatar Color="Color.Primary" Variant="Variant.Outlined">
+                        <MudIcon Icon="@Icons.Material.Filled.Inventory2" />
+                    </MudAvatar>
+                </CardHeaderAvatar>
+                <CardHeaderContent>
+                    <MudText Typo="Typo.subtitle1" Class="fw-bold">Catálogo de Produtos</MudText>
+                    <MudText Typo="Typo.caption" Color="Color.Secondary">@_totalProdutos itens no banco</MudText>
+                </CardHeaderContent>
+            </MudCardHeader>
+            <MudCardContent>
+                <MudText Typo="Typo.body2" Color="Color.Secondary">
+                    Cadastre preços, códigos de barras, vincule a categorias e fornecedores com persistência segura.
+                </MudText>
+            </MudCardContent>
+            <MudCardActions>
+                <MudButton Variant="Variant.Text" Color="Color.Primary" EndIcon="@Icons.Material.Filled.ArrowForward" Href="/produtos">
+                    Acessar Produtos
+                </MudButton>
+            </MudCardActions>
+        </MudCard>
+    </MudItem>
+
+    <MudItem xs="12" md="4">
+        <MudCard Elevation="0" Outlined="true" Class="h-100 hover-elevation">
+            <MudCardHeader>
+                <CardHeaderAvatar>
+                    <MudAvatar Color="Color.Primary" Variant="Variant.Outlined">
+                        <MudIcon Icon="@Icons.Material.Filled.LocalShipping" />
+                    </MudAvatar>
+                </CardHeaderAvatar>
+                <CardHeaderContent>
+                    <MudText Typo="Typo.subtitle1" Class="fw-bold">Rede de Fornecedores</MudText>
+                    <MudText Typo="Typo.caption" Color="Color.Secondary">@_totalFornecedores parceiros comerciais</MudText>
+                </CardHeaderContent>
+            </MudCardHeader>
+            <MudCardContent>
+                <MudText Typo="Typo.body2" Color="Color.Secondary">
+                    Controle cadastros de empresas fornecedoras com CNPJ, contatos, telefones e endereços.
+                </MudText>
+            </MudCardContent>
+            <MudCardActions>
+                <MudButton Variant="Variant.Text" Color="Color.Primary" EndIcon="@Icons.Material.Filled.ArrowForward" Href="/fornecedores">
+                    Acessar Fornecedores
+                </MudButton>
+            </MudCardActions>
+        </MudCard>
+    </MudItem>
+</MudGrid>
+
+@code {
+    private bool _carregando = true;
+    private int _totalProdutos;
+    private int _totalCategorias;
+    private int _totalCategoriasAtivas;
+    private int _totalFornecedores;
+    private decimal _valorTotalCatalogo;
+    private int _percentualAtivos = 100;
+    private readonly CultureInfo _culturaPtBr = new("pt-BR");
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CarregarDadosAsync();
+    }
+
+    private async Task CarregarDadosAsync()
+    {
+        _carregando = true;
+        try
+        {
+            var taskProdutos = ProdutoService.ListarTodosAsync();
+            var taskCategorias = CategoriaService.ListarTodosAsync();
+            var taskFornecedores = FornecedorService.ListarTodosAsync();
+
+            await Task.WhenAll(taskProdutos, taskCategorias, taskFornecedores);
+
+            var produtos = (await taskProdutos).ToList();
+            var categorias = (await taskCategorias).ToList();
+            var fornecedores = (await taskFornecedores).ToList();
+
+            _totalProdutos = produtos.Count;
+            _totalCategorias = categorias.Count;
+            _totalCategoriasAtivas = categorias.Count(c => c.Ativo);
+            _totalFornecedores = fornecedores.Count;
+
+            _valorTotalCatalogo = produtos.Sum(p => p.PrecoUnitario);
+
+            if (_totalProdutos > 0)
+            {
+                int ativos = produtos.Count(p => p.Ativo);
+                _percentualAtivos = (int)Math.Round((double)ativos / _totalProdutos * 100);
+            }
+            else
+            {
+                _percentualAtivos = 100;
+            }
+        }
+        catch
+        {
+            // Tratamento silencioso em falha de conexão inicial no dashboard
+        }
+        finally
+        {
+            _carregando = false;
+        }
+    }
+}
