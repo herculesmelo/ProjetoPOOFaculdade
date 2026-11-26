@@ -1,0 +1,8 @@
+wwwroot\favicon.ico
+Components\Layout\ReconnectModal.razor.js
+C:\Users\hercules.melo\.nuget\packages\microsoft.aspnetcore.app.internal.assets\10.0.8\build\..\_framework\blazor.web.js
+C:\Users\hercules.melo\.nuget\packages\microsoft.aspnetcore.app.internal.assets\10.0.8\build\..\_framework\blazor.server.js
+C:\Users\hercules.melo\source\repos\MudEstoquePersistenciaDados\MudEstoquePersistenciaDados\wwwroot\favicon.ico
+C:\Users\hercules.melo\source\repos\MudEstoquePersistenciaDados\MudEstoquePersistenciaDados\Components\Layout\ReconnectModal.razor.js
+C:\Users\hercules.melo\.nuget\packages\microsoft.aspnetcore.app.internal.assets\10.0.8\_framework\blazor.web.js
+C:\Users\hercules.melo\.nuget\packages\microsoft.aspnetcore.app.internal.assets\10.0.8\_framework\blazor.server.js
